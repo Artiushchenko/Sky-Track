@@ -1,0 +1,36 @@
+import * as trpcExpress from '@trpc/server/adapters/express'
+import cors from 'cors'
+import dotenv from 'dotenv'
+import express from 'express'
+import morgan from 'morgan'
+
+import { appRouter } from './trpc'
+
+dotenv.config()
+
+const app = express()
+const port = process.env.PORT || 5174
+
+app.use(morgan('dev'))
+app.use(
+	cors({
+		origin: ['http://localhost:5173', 'http://localhost:4173'],
+		credentials: true
+	})
+)
+app.use(express.json())
+app.use(
+	'/trpc',
+	trpcExpress.createExpressMiddleware({
+		router: appRouter,
+		createContext: () => ({}),
+		onError({ error, path }) {
+			console.error(`X tRPC error on ${path}:`, error)
+		}
+	})
+)
+
+app.listen(port, () => {
+	console.log(`🚀 tRPC server: http://localhost:${port}/trpc`)
+	console.log(`🔧 Environment: ${process.env.NODE_ENV || 'development'}`)
+})
